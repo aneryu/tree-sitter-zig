@@ -63,6 +63,8 @@ module.exports = grammar({
 
     [$.comptime_type_expression, $.expression],
     [$.comptime_type_expression, $.parameter],
+    [$.comptime_type_expression, $.container_field],
+    [$.container_field, $.expression, $.comptime_type_expression],
   ],
 
   extras: $ => [
@@ -97,7 +99,6 @@ module.exports = grammar({
           $.comptime_declaration,
           $.variable_declaration,
           $.function_declaration,
-          $.using_namespace_declaration,
           seq($.container_field, ','),
         )),
         optional($.container_field),
@@ -124,9 +125,9 @@ module.exports = grammar({
         seq(
           field('name', choice($.identifier, $._reserved_identifier, alias($.builtin_type, $.identifier))),
           ':',
-          field('type', choice($.primary_type_expression, $.if_type_expression, $.comptime_type_expression)),
+          field('type', choice($.type_expression, $.if_type_expression, $.comptime_type_expression)),
         ),
-        field('name', choice($.primary_type_expression, $.if_type_expression, $.comptime_type_expression)),
+        field('name', choice($.type_expression, $.if_type_expression, $.comptime_type_expression)),
       ),
       optional($.byte_alignment),
       optional(seq('=', $.expression)),
@@ -223,13 +224,6 @@ module.exports = grammar({
         field('type', choice($.type_expression, $.if_type_expression, $.comptime_type_expression)),
       ),
       '...',
-    ),
-
-    using_namespace_declaration: $ => seq(
-      optional('pub'),
-      'usingnamespace',
-      $.expression,
-      ';',
     ),
 
     block: $ => seq(
@@ -413,8 +407,6 @@ module.exports = grammar({
       $.unary_expression,
       $.binary_expression,
       $.comptime_expression,
-      $.async_expression,
-      $.await_expression,
       $.nosuspend_expression,
       $.continue_expression,
       $.resume_expression,
@@ -454,7 +446,7 @@ module.exports = grammar({
       $.expression,
       ')',
     ),
-    asm_clobbers: $ => seq(':', optionalCommaSep(choice($.string, $.multiline_string))),
+    asm_clobbers: $ => seq(':', $.expression),
 
     if_expression: $ => prec.right(seq(
       $._if_prefix,
@@ -537,10 +529,6 @@ module.exports = grammar({
     },
 
     comptime_expression: $ => prec.right(seq('comptime', $.expression)),
-
-    async_expression: $ => prec.right(seq('async', $.expression)),
-
-    await_expression: $ => prec.right(seq('await', $.expression)),
 
     nosuspend_expression: $ => prec.right(seq('nosuspend', $.expression)),
 
@@ -660,7 +648,7 @@ module.exports = grammar({
         'volatile',
         'allowzero',
       )),
-      $.type_expression,
+      choice($.type_expression, $.if_type_expression, $.comptime_type_expression),
     )),
 
     pointer_type: $ => prec.right(1, seq(
@@ -686,7 +674,7 @@ module.exports = grammar({
         'volatile',
         'allowzero',
       )),
-      $.type_expression,
+      choice($.type_expression, $.if_type_expression, $.comptime_type_expression),
     )),
 
     array_type: $ => prec(1, seq(
@@ -694,13 +682,13 @@ module.exports = grammar({
       $.expression,
       optional(seq(':', $.expression)),
       ']',
-      $.type_expression,
+      choice($.type_expression, $.if_type_expression, $.comptime_type_expression),
     )),
 
     error_union_type: $ => prec.right(2, seq(
       optional(field('error', $.type_expression)),
       '!',
-      field('ok', $.type_expression),
+      field('ok', choice($.type_expression, $.if_type_expression, $.comptime_type_expression)),
     )),
 
     field_expression: $ => prec(PREC.MEMBER, seq(
