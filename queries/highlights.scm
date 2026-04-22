@@ -124,8 +124,6 @@
 ] @keyword.type
 
 [
-  "async"
-  "await"
   "suspend"
   "nosuspend"
   "resume"
@@ -154,10 +152,7 @@
   "continue"
 ] @keyword.repeat
 
-[
-  "usingnamespace"
-  "export"
-] @keyword.import
+"export" @keyword.import
 
 [
   "try"
